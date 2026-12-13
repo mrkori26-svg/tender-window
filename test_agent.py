@@ -1,3 +1,4 @@
+import secrets
 import unittest
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
@@ -8,6 +9,7 @@ from uagents_core.contrib.protocols.chat import (
     TextContent,
 )
 
+import agent
 from agent import receive
 from tenders import answer, confirm, shortlist
 
@@ -31,6 +33,13 @@ def notice(n=1, title="Payroll software", close="2026-12-21T14:00:00+02:00"):
 
 
 class Window(unittest.TestCase):
+    def test_restricted_procedure_flags_the_qualification_stage(self):
+        row = notice()
+        row["tender"]["procurementMethodDetails"] = "Restricted procedure"
+        result = shortlist([row], "software", 5, NOW)
+        self.assertIn("Restricted procedure", result)
+        self.assertIn("qualification", result)
+
     def test_deadline_and_planning(self):
         out = shortlist(
             [
@@ -80,6 +89,19 @@ class Window(unittest.TestCase):
 
 
 class Protocol(unittest.IsolatedAsyncioTestCase):
+    async def test_runner_requires_identity_and_uses_only_api_registration(self):
+        with self.assertRaises(ValueError):
+            agent.create_agent("")
+        with patch("agent.Agent") as cls:
+            runner = agent.create_agent(secrets.token_hex(32))
+            options = cls.call_args.kwargs
+            self.assertTrue(options["mailbox"])
+            self.assertFalse(options["enable_agent_inspector"])
+            self.assertIsInstance(
+                options["registration_policy"], agent.AlmanacApiRegistrationPolicy
+            )
+            runner.include.assert_called_once_with(agent.chat, publish_manifest=True)
+
     async def test_official_history_can_supersede_an_active_notice(self):
         ocid = "ocds-demo-01"
         first = notice()

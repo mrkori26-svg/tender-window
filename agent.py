@@ -1,8 +1,9 @@
 """Tender Window on the Fetch.ai Agent Chat Protocol."""
 
 import os
+import sys
 
-from uagents import Agent, Context, Protocol
+from uagents import Agent, Context, Protocol, asgi
 from uagents.registration import AlmanacApiRegistrationPolicy
 from uagents_core.contrib.protocols.chat import (
     ChatAcknowledgement,
@@ -32,24 +33,27 @@ async def acknowledge(ctx: Context, sender: str, msg: ChatAcknowledgement):
     pass
 
 
-def main():
-    seed = os.environ.get("TENDER_WINDOW_SEED", "")
+def create_agent(seed: str, *, inspector: bool = False) -> Agent:
     if len(seed) < 32:
-        raise SystemExit(
+        raise ValueError(
             "Supply a private, randomly generated TENDER_WINDOW_SEED of at least 32 characters."
         )
+    if inspector:
+        asgi.HOST = "127.0.0.1"
     agent = Agent(
         name="Tender Window",
         seed=seed,
         port=8019,
         mailbox=True,
         registration_policy=AlmanacApiRegistrationPolicy(),
-        enable_agent_inspector=False,
+        enable_agent_inspector=inspector,
         description="Find recent UK tender titles with enough time to bid. Try software 5 days. Return start dates, deadlines, buyers and source links.",
     )
     agent.include(chat, publish_manifest=True)
-    agent.run()
+    return agent
 
 
 if __name__ == "__main__":
-    main()
+    create_agent(
+        os.environ.get("TENDER_WINDOW_SEED", ""), inspector="--connect" in sys.argv
+    ).run()

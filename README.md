@@ -32,7 +32,11 @@ The sample can miss older open notices. A deadline can concern participation in 
 
 `agent.py` implements Agent Chat Protocol 0.3.0 with uAgents. It acknowledges the message, runs the same lookup and returns the plan inside the chat. The query parser is deterministic. No model service, payment integration or wallet funding is required.
 
-For a public run, provision a unique random secret of at least 32 characters in `TENDER_WINDOW_SEED` through a local secret manager. Keep it private and stable. Run `python agent.py` interactively on an isolated host with port 8019 protected by a firewall. The runner uses the Agentverse mailbox and API-only registration policy. It publishes the protocol manifest. Follow the [Fetch.ai mailbox guide](https://innovationlab.fetch.ai/resources/docs/next/examples/chat-protocol/asi-compatible-uagents) to associate the agent with your Agentverse account, then open its profile in ASI:One and send the example query. The process must remain online. Never paste a seed into a chat or issue.
+For a public run, provision a unique random secret of at least 32 characters in `TENDER_WINDOW_SEED` through a local secret manager. Keep it private and stable. Never paste a seed into a chat or issue.
+
+1. On a trusted machine run `python agent.py --connect` interactively for the initial setup. This enables the local Inspector on 127.0.0.1 port 8019. Open only the official Agentverse Inspector link printed by the SDK and follow the [Fetch.ai mailbox guide](https://innovationlab.fetch.ai/resources/docs/next/examples/chat-protocol/asi-compatible-uagents) to connect the mailbox.
+2. Stop the setup process and run `python agent.py` with the same identity. This keeps the Inspector off. The runner publishes the protocol manifest and uses API-only registration.
+3. Open the linked agent profile in ASI:One and send the example query. The process must remain online.
 
 ## Source and credits
 

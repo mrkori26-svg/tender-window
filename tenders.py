@@ -4,6 +4,7 @@ import asyncio
 import json
 import re
 from datetime import UTC, datetime, timedelta
+from typing import NamedTuple
 
 import httpx
 
@@ -151,6 +152,16 @@ def estimate(value):
     return "undisclosed"
 
 
+class Notice(NamedTuple):
+    end: datetime
+    ref: str
+    title: str
+    buyer: str
+    value: str
+    ocid: str
+    procedure: str
+
+
 def candidates(rows, topic, days, now):
     matches = []
     examples = []
@@ -176,14 +187,23 @@ def candidates(rows, topic, days, now):
             continue
         buyer = row.get("buyer")
         name = label(buyer.get("name")) if isinstance(buyer, dict) else ""
+        procedure = label(tender.get("procurementMethodDetails")).strip()
+        if (
+            procedure.casefold().startswith("restricted")
+            or tender.get("procurementMethod") == "selective"
+        ):
+            procedure = (
+                procedure or "Selective procedure"
+            ) + " · Check qualification requirements first."
         matches.append(
-            (
+            Notice(
                 end,
                 ref,
                 title,
                 name or "Buyer undisclosed",
                 estimate(tender.get("value")),
                 row["ocid"],
+                procedure,
             )
         )
 
@@ -193,12 +213,14 @@ def candidates(rows, topic, days, now):
 def shortlist(rows, topic, days, now, verified=None):
     matches, examples = candidates(rows, topic, days, now)
     lines = [f"UK · {len(rows)} recent notices checked · {days} days prep · UTC"]
-    for end, ref, title, buyer, value, ocid in matches:
+    for end, ref, title, buyer, value, ocid, procedure in matches:
         if verified is not None and ref not in verified:
             continue
         start = end - timedelta(days=days)
+        stage = f"{procedure}\n" if procedure else ""
         lines.append(
             f"**{title}**\n{buyer} · Estimate {value}\n"
+            f"{stage}"
             f"Start by {start:%Y-%m-%d %H:%M} → closes {end:%Y-%m-%d %H:%M}\n"
             f"{SITE}/Notice/{ref}\n[Official record]({SITE}/api/1.0/ocdsRecordPackages/{ocid})"
         )
@@ -240,8 +262,8 @@ async def answer(message):
     topic = " ".join(words)
     now = datetime.now(UTC)
     matches, _ = candidates(rows, topic, days, now)
-    checks = await asyncio.gather(*(confirm(row[-1], row[1]) for row in matches))
-    verified = {row[1] for row, ok in zip(matches, checks, strict=True) if ok}
+    checks = await asyncio.gather(*(confirm(row.ocid, row.ref) for row in matches))
+    verified = {row.ref for row, ok in zip(matches, checks, strict=True) if ok}
     return shortlist(rows, topic, days, now, verified)
 
 
