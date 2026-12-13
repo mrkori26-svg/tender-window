@@ -1,0 +1,10 @@
+.venv/
+.env*
+__pycache__/
+.ruff_cache/
+*.log
+*.json
+*.db*
+*.sqlite*
+*.pem
+*.key
