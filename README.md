@@ -38,6 +38,8 @@ For a public run, provision a unique random secret of at least 32 characters in 
 2. Stop the setup process and run `python agent.py` with the same identity. This keeps the Inspector off. The runner publishes the protocol manifest and uses API-only registration.
 3. Open the linked agent profile in ASI:One and send the example query. The process must remain online.
 
+Both modes bind only to `127.0.0.1:8019`. A local GET to `/health` checks process liveness. Check mailbox delivery separately by sending a real query from ASI:One. If the Inspector cannot see the local process, check the [official guide to local network access](https://uagents.fetch.ai/docs/agentverse/mailbox) before changing any browser permissions.
+
 ## Source and credits
 
 Built during Merry Shipmas 2026 with OpenAI Codex assistance for design, implementation, tests and documentation. The application uses the existing uAgents and uAgents Core libraries (Apache-2.0) and HTTPX (BSD-3-Clause). Dependency versions are in [requirements.txt](requirements.txt).
